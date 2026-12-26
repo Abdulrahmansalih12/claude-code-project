@@ -1,0 +1,12 @@
+# Local only: renders, downloads, and code adapted from the war-map-film skill (no licence file found)
+*
+!.gitignore
+!SOURCES.md
+!story.json
+!sound.py
+!lang/
+!lang/ar.json
+!web/
+!web/labels.js
+!out/
+!out/ain-jalut-ar.mp4
