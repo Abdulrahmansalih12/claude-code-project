@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Alex;src:url(fonts/Alexandria.ttf);font-weight:100 900}body{margin:0}</style></head><body><canvas id="c"></canvas><script>
+const W=1080,H=1920,c=document.getElementById('c');c.width=W;c.height=H;const x=c.getContext('2d');
+const BG='#DCE5EA',INK='#10202B',RED='#D93A22',GRN='#0C6B53';
+const cl=v=>Math.min(1,Math.max(0,v)),seg=(t,a,d)=>cl((t-a)/d),out=u=>1-Math.pow(1-cl(u),3),io=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+const back=u=>{u=cl(u);return 1+2.2*Math.pow(u-1,3)+1.2*Math.pow(u-1,2)};
+function font(s,w){x.font=`${w} ${s}px Alex`;x.textBaseline='alphabetic';x.textAlign='center'}
+// whole-word entrance, right to left
+const oc=document.createElement('canvas');oc.width=1100;oc.height=420;const o=oc.getContext('2d');
+// draw a word opaque off-screen, then fade it as one image (overlapping glyph outlines would show otherwise)
+function word(a,col){const f=x.font;o.clearRect(0,0,1100,420);o.font=f;o.textAlign='center';o.direction='rtl';o.fillStyle=col;o.fillText(a,550,260);x.drawImage(oc,-550,-260)}
+function line(s,y,size,w,col,t,t0,hot={}){font(size,w);x.direction='rtl';const ws=s.split(' '),sp=x.measureText(' ').width,m=ws.map(a=>x.measureText(a).width);
+ let r=W/2+(m.reduce((a,b)=>a+b)+sp*(ws.length-1))/2;ws.forEach((a,i)=>{const p=out(seg(t,t0+i*.08,.26));if(p>0){x.save();x.globalAlpha*=p;x.translate(r-m[i]/2,y+34*(1-p));x.scale(.88+.12*p,.88+.12*p);word(a,hot[i]||col);x.restore()}r-=m[i]+sp})}
+function num(s,y,size,col,sc=1){font(size,800);x.direction='ltr';x.save();x.translate(W/2,y);x.scale(sc,sc);x.fillStyle=col;x.fillText(s,0,0);x.restore()}
+const BX=140,BY=760,BW=800,BH=800;
+const L1=[3.9,4.4,4.9,5.4,5.9],L2=[9.0,9.4,9.8,10.2,10.6];
+function cells(cols,rows,losses,t,col,gap,alpha=1,tag){const n=cols*rows,w=(BW-gap*(cols-1))/cols,h=(BH-gap*(rows-1))/rows;
+ for(const i of [...Array(n).keys()].sort((a,b)=>(t>=losses[a])-(t>=losses[b])||a-b)){const cx=BX+(i%cols)*(w+gap)+w/2,cy=BY+Math.floor(i/cols)*(h+gap)+h/2,L=losses[i];
+  let dx=0,dy=0,r=0,cc=col,a=alpha;if(L!==undefined&&t>=L){const q=t-L;const d=i%2?1:-1;dx=d*(420*q);dy=-520*q+2900*q*q;r=d*2.2*q;cc=RED}
+  if(cy+dy>H+300)continue;x.save();x.globalAlpha=a;x.translate(cx+dx,cy+dy);x.rotate(r);x.fillStyle=cc;x.fillRect(-w/2,-h/2,w,h);
+  font(tag.s,700);x.direction='ltr';x.fillStyle='#fff';x.fillText((cc===RED?'−':'')+tag.v,0,tag.s*.36);x.restore()}}
+function outline(){x.save();x.setLineDash([14,14]);x.lineWidth=4;x.strokeStyle='rgba(16,32,43,.35)';x.strokeRect(BX-14,BY-14,BW+28,BH+28);x.restore()}
+function shake(t,ls,k){for(const l of ls){const q=t-l;if(q>=0&&q<.25)x.translate(Math.sin(q*90)*k*(1-q/.25),Math.cos(q*70)*k*.6*(1-q/.25))}}
+const left=(t,ls,r)=>{let v=2500;for(const l of ls)v-=r*out(seg(t,l,.22));return Math.round(v)};
+const pop=(t,ls)=>{let s=1;for(const l of ls){const q=t-l;if(q>=0&&q<.3)s=1+.09*(1-q/.3)}return s};
+const fmt=v=>'$'+v.toLocaleString('en-US');
+// hook candles: seeded walk that breaks down
+let sd=11;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;const K=[];{let p=1130;for(let i=0;i<16;i++){const d=i<7?-(R()*70-22):(R()*95+22)*(R()<.2?-.5:1);const o=p;p+=d;K.push([o,p,Math.min(o,p)-R()*38,Math.max(o,p)+R()*38])}}
+function hook(t){const e=seg(t,2.3,.3);x.save();x.translate(0,-H*.12*io(e));x.globalAlpha=1-e;
+ K.map(k=>k.map(v=>1120+(v-1130)*1.7)).forEach((k,i)=>{const p=t<0?0:out(seg(t,-.75+i*.13,.3));if(!p)return;const X=96+i*59.2,dn=k[1]>k[0],q=k[0]+(k[1]-k[0])*p;x.fillStyle=dn?RED:GRN;x.fillRect(X-3,k[0]+(k[2]-k[0])*p,6,(k[3]-k[2])*p);x.fillRect(X-20,Math.min(k[0],q),40,Math.max(6,Math.abs(q-k[0])))});
+ line('5 خسائر',500,190,900,INK,t,-.12,{0:RED});line('وينتهي حسابك؟',715,118,800,INK,t,.35);x.restore()}
+function draw(t){x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.fillStyle=BG;x.fillRect(0,0,W,H);x.save();
+ if(t<2.6)hook(t);
+ if(t>=2.6&&t<7.05){const p=out(seg(t,2.6,.45)),e=seg(t,6.75,.3);shake(t,L1,13);x.globalAlpha=1-e;
+  line('تخاطر $500 بكل صفقة',330,76,700,INK,t,2.7,{1:RED});
+  x.globalAlpha=p*(1-e);const v=left(t,L1,500);num(fmt(v),560,190,v?INK:RED,pop(t,L1));font(42,500);x.direction='rtl';x.fillStyle=INK;x.fillText('الباقي من حد الخسارة',W/2,660);outline();
+  x.save();x.translate(0,(1-p)*500);cells(1,5,L1,t,INK,12,p*(1-e),{s:56,v:'$500'});x.restore();
+  if(t>6.05){x.globalAlpha=1-e;line('انتهى الحساب',1190,98,900,RED,t,6.05)}}
+ if(t>=7&&t<11.75){const e=seg(t,11.45,.3);shake(t,L2,5);x.globalAlpha=1-e;
+  line('تخاطر $125 بكل صفقة',330,76,700,INK,t,7.05,{1:GRN});
+  const p=out(seg(t,7,.35));x.globalAlpha=p*(1-e);num(fmt(left(t,L2,125)),560,190,INK,pop(t,L2));font(42,500);x.direction='rtl';x.fillStyle=INK;x.fillText('الباقي من حد الخسارة',W/2,660);outline();
+  // one block splits into 20
+  const g=12*io(seg(t,7.5,.5));cells(4,5,L2,t,GRN,g,p*(1-e),{s:44,v:'$125'});
+  if(t>8.1){x.globalAlpha=1-e;line(t<10.95?'نفس الحد، 20 محاولة':'بعد 5 خسائر، بقى 15',1700,72,800,INK,t,t<10.95?8.1:10.95)}}
+ if(t>=11.5){const p=io(seg(t,11.5,.5));x.globalAlpha=1;x.fillStyle=GRN;x.fillRect(W*(1-p),0,W*p,H);
+  if(t>11.85){line('صغّر المخاطرة',800,120,900,'#fff',t,11.9);line('طوّل عمر حسابك',990,102,900,'#fff',t,12.4);
+   const u=io(seg(t,12.95,.4));x.fillStyle='#fff';x.fillRect(W/2+410-820*u,1075,820*u,10);
+   x.globalAlpha=out(seg(t,13.3,.4));font(38,500);x.direction='rtl';x.fillStyle='#fff';x.fillText('مثال حسابي على حد خسارة \u2066$2,500\u2069، مو نصيحة مالية',W/2,1500)}}
+ x.restore()}
+window.ready=(async()=>{for(const w of [500,700,800,900])await document.fonts.load(`${w} 40px Alex`,'مرحبا $5');await document.fonts.ready})();
+window.frame=t=>{draw(t);return c.toDataURL('image/jpeg',.94)};
+</script></body></html>
